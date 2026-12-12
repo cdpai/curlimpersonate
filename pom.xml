@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.cdpai</groupId>
     <artifactId>cdpai-curlimpersonate</artifactId>
-    <version>1.0</version>
+    <version>1.1</version>
     <name>cdpai-curlimpersonate</name>
     <description>A small Java (FFM, JDK 25) binding to libcurl-impersonate, so a Java process can send HTTP requests with a real browser's TLS and HTTP/2 fingerprint, with an optional OkHttp interceptor.</description>
     <url>https://github.com/cdpai/curlimpersonate</url>

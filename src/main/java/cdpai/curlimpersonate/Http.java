@@ -34,12 +34,37 @@ public final class Http {
 
     public Exchange exchange(String method, String url, List<String> headers, String cookie, byte[] body) throws Exception { return send(method, url, headers, cookie, body, null); }
 
+    /** Public resolvers asked when the machine's own DNS server does not answer (a router or hotspot whose DNS is dead while Windows still copes through its own fallbacks). */
+    static final String PUBLIC_DNS = "1.1.1.1,8.8.8.8";
+    /** Set once the public resolvers rescued a request: later requests then go to them first and skip the wait on the dead server. */
+    static volatile boolean usePublicDns;
+
+    /** Curl error 6, "Could not resolve host": nothing was sent, so repeating even a POST is safe. */
+    static boolean dnsFailure(Throwable x) { return x instanceof IllegalStateException && String.valueOf(x.getMessage()).contains("Could not resolve host"); }
+
     Exchange send(String method, String url, List<String> headers, String cookie, byte[] body, Path file) throws Exception {
+        if (usePublicDns) {
+            try { return attempt(method, url, headers, cookie, body, file, true); }
+            catch (IllegalStateException x) { if (!dnsFailure(x)) throw x; usePublicDns = false; } // this network blocks them: back to the system's server
+        }
+        try { return attempt(method, url, headers, cookie, body, file, false); }
+        catch (IllegalStateException x) {
+            if (!dnsFailure(x)) throw x;
+            try {
+                var r = attempt(method, url, headers, cookie, body, file, true);
+                usePublicDns = true;
+                return r;
+            } catch (IllegalStateException again) { if (dnsFailure(again)) throw x; throw again; }
+        }
+    }
+
+    Exchange attempt(String method, String url, List<String> headers, String cookie, byte[] body, Path file, boolean publicDns) throws Exception {
         var out = new Sink();
         var head = new Sink();
         try (var e = new Easy(target)) {
             e.setS(Opt.URL, url).setS(Opt.ACCEPT_ENCODING, "gzip, deflate, br, zstd").setI(Opt.NOSIGNAL, 1).setI(Opt.FOLLOWLOCATION, 1).setI(Opt.TIMEOUT_MS, timeoutMs).setI(Opt.CONNECTTIMEOUT_MS, 30000).headers(headers);
             if (!method.equals("GET") && !method.equals("POST")) e.setS(Opt.CUSTOMREQUEST, method);
+            if (publicDns) e.trySetS(Opt.DNS_SERVERS, PUBLIC_DNS); // a libcurl built without c-ares refuses this; the request then fails as before
             if (cookieEngine) e.setS(Opt.COOKIEFILE, "");
             if (cookie != null && !cookie.isEmpty()) e.setS(Opt.COOKIE, cookie);
             e.setP(Opt.WRITEFUNCTION, out.stub(e.arena)).setP(Opt.HEADERFUNCTION, head.stub(e.arena));
