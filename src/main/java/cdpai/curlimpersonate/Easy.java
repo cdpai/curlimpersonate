@@ -22,6 +22,9 @@ final class Easy implements AutoCloseable {
 
     Easy setS(int opt, String v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_PTR.invoke(h, opt, arena.allocateFrom(v))); return this; }
 
+    /** Sets a string option and reports curl's return code instead of throwing: a curl built without the feature answers "not built in", which a caller may ignore. */
+    int trySetS(int opt, String v) throws Throwable { return (int) Lib.SET_PTR.invoke(h, opt, arena.allocateFrom(v)); }
+
     Easy setP(int opt, MemorySegment v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_PTR.invoke(h, opt, v)); return this; }
 
     Easy setI(int opt, int v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_INT.invoke(h, opt, v)); return this; }
