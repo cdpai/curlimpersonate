@@ -27,7 +27,7 @@ final class Easy implements AutoCloseable {
 
     Easy setP(int opt, MemorySegment v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_PTR.invoke(h, opt, v)); return this; }
 
-    Easy setI(int opt, int v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_INT.invoke(h, opt, v)); return this; }
+    Easy setI(int opt, int v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_LONG.invoke(h, opt, (long) v)); return this; }
 
     Easy setO(int opt, long v) throws Throwable { ok("setopt " + opt, (int) Lib.SET_LONG.invoke(h, opt, v)); return this; }
 
